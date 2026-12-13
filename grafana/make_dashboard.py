@@ -140,7 +140,7 @@ panels = [
                 "SELECT %s FROM traffic.run_system_metrics WHERE run_id='${run_id}'" % sys_cols,
                 w=24, h=4),
     table_panel(8, "Tum kosular (karsilastirma)", 0, 28,
-                "SELECT run_id AS Kosu, %s FROM traffic.run_system_metrics WHERE run_id NOT LIKE 'probe_%%' ORDER BY run_id" % sys_cols,
+                "SELECT run_id AS Kosu, %s FROM traffic.run_system_metrics WHERE startsWith(run_id, 'exp_') AND position(run_id, '_v3_') > 0 ORDER BY run_id" % sys_cols,
                 w=24, h=8),
 ]
 
@@ -159,7 +159,7 @@ dashboard = {
         "label": "Kosu (run_id)",
         "type": "query",
         "datasource": DS,
-        "query": "SELECT run_id FROM traffic.metrics WHERE run_id NOT LIKE 'probe_%' GROUP BY run_id ORDER BY max(window_end_ms) DESC",
+        "query": "SELECT run_id FROM traffic.metrics WHERE startsWith(run_id, 'exp_') AND position(run_id, '_v3_') > 0 GROUP BY run_id ORDER BY max(window_end_ms) DESC",
         "refresh": 1,
         "sort": 0,
         "multi": False,

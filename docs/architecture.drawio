@@ -1,0 +1,76 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="mimari" name="Sistem Mimarisi">
+    <mxGraphModel dx="1300" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="Sistem Mimarisi ve Veri Akışı" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="270" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="sumo" value="SUMO&lt;br&gt;(trafik simülasyonu)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="280" width="130" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="producer" value="Producer&lt;br&gt;(veri okur, planı uygular)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="230" y="280" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="kafka" value="Apache Kafka&lt;br&gt;(veri akışı)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="540" y="270" width="220" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="spark" value="Spark Streaming&lt;br&gt;(10 sn pencerelerle analiz)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="540" y="100" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="controller" value="Controller&lt;br&gt;(eşik kuralları, karar)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="540" y="460" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="clickhouse" value="ClickHouse&lt;br&gt;(depolama)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="880" y="100" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="grafana" value="Grafana&lt;br&gt;(dashboard)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="100" width="130" height="80" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_traci" value="TraCI" style="endArrow=classic;startArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="sumo" target="producer">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_raw_in" value="traffic.raw" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="producer" target="kafka">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_control_out" value="traffic.control" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="kafka" target="producer">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_raw_spark" value="traffic.raw" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="kafka" target="spark">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_metrics_kafka" value="traffic.metrics" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="spark" target="kafka">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_metrics_ctrl" value="traffic.metrics" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="kafka" target="controller">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_control_kafka" value="traffic.control" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="controller" target="kafka">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_spark_ch" value="pencere sonuçları" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="spark" target="clickhouse">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_ch_grafana" value="sorgu" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;fontSize=11;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clickhouse" target="grafana">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_prod_ch" value="uygulanan planlar" style="endArrow=classic;html=1;rounded=0;strokeWidth=2;dashed=1;fontSize=11;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="producer" target="clickhouse">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="50"/>
+              <mxPoint x="955" y="50"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="Analiz (Spark) ve karar (Controller) katmanları ayrıdır: Spark yalnızca göstergeleri hesaplar, planı Controller seçer." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=12;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="20" y="580" width="700" height="30" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

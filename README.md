@@ -82,11 +82,7 @@ docker compose --profile sim run --rm producer \
 
 Önemli kurallar:
 
-- **Her koşudan önce Spark yeniden oluşturulmalıdır.** Pencereler simülasyon zamanıyla çalıştığı için Spark'ın watermark saati bir koşunun sonunda ileride kalır; yeniden oluşturulmazsa sonraki koşunun başı geç veri sayılıp tabloya yazılmaz.
-  ```bash
-  docker compose up -d --force-recreate spark
-  # yaklaşık 60 saniye bekleyin, sonra koşuyu başlatın
-  ```
+- **Yığını bir kez başlatıp uçtan uca hazır olma sondasını çalıştırın.** experiments/run_clock.py sayesinde her koşudan önce Spark'ı yeniden oluşturmaya gerek yoktur; python experiments/readiness_probe.py hattı doğrular ve .\experiments\run_all_v3.ps1 tüm seriyi çalıştırır.
 - Karşılaştırmanın adil olması için sabit ve adaptif koşularda aynı senaryo, aynı seed ve aynı `--step-delay` değeri kullanılmalıdır.
 - Aynı `run_id` ikinci kez kullanılmamalıdır.
 

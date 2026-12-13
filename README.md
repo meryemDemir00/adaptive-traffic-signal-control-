@@ -114,15 +114,16 @@ Koşu çıktıları `experiments/results/` klasörüne yazılır.
 
 ## Karar Mantığı (Eşik Tabanlı Kontrol)
 
-Spark her kavşak için 10 simülasyon saniyelik pencerede `avg_queue` (kuyruk), `avg_wait`, `avg_speed` ve `avg_occupancy` değerlerini hesaplar. Controller kuyruk değerine göre yoğunluk düzeyini belirler:
+Spark her kavşak için 10 simülasyon saniyelik pencerede `avg_queue` (kuyruk), `avg_wait`, `avg_speed` ve `avg_occupancy` değerlerini hesaplar. Controller kuyruk değerini kavşağın eşiğiyle karşılaştırır:
 
-- **Eşikler tahminle değil veriyle belirlenmiştir.** Normal senaryonun sabit zamanlı koşularından (kalibrasyon için ayrı tutulan 101, 102 ve 103 seed'leri; değerlendirme koşuları 1, 2 ve 3 seed'leriyle yapılmıştır) Spark'ın 10 saniyelik pencere ortalamalarından (`avg_queue`) her kavşak için birleşik P90 hesaplanmış ve yüksek yoğunluk eşiği olarak alınmıştır.
-- **Hysteresis:** Yüksek düzeye girmek için kuyruk bu eşiği aşmalı, çıkmak için eşiğin `0.8` katının altına inmelidir.- **Ardışık pencere:** Yüksek yoğunluk art arda `CONTROL_CONSECUTIVE_WINDOWS` (varsayılan 3) pencere sürerse plan değişir.
+- **Eşikler tahminle değil veriyle belirlenmiştir.** Normal senaryonun sabit zamanlı koşularından Spark'ın 10 saniyelik pencere ortalamaları (`avg_queue`) alınmış, her kavşak için birleşik P90 hesaplanmış ve yüksek yoğunluk eşiği olarak kullanılmıştır. Kalibrasyon için ayrı tutulan 101, 102 ve 103 seed'leri kullanılmıştır; deney koşuları 1, 2 ve 3 seed'leriyle yapıldığından kalibrasyon ile değerlendirme verisi birbirinden bağımsızdır.
+- **Hysteresis:** Yüksek yoğunluğa girmek için kuyruk eşiği aşmalı, çıkmak için eşiğin 0,8 katının altına inmelidir.
+- **Ardışık pencere:** Yüksek yoğunluk art arda `CONTROL_CONSECUTIVE_WINDOWS` (varsayılan 3) pencere sürerse plan değişir.
 - **Minimum kontrol aralığı:** Bir kavşakta iki plan değişikliği arasında en az `CONTROL_MIN_INTERVAL_SECONDS` (varsayılan 30) simülasyon saniyesi geçer.
 - **Plan seçimi:** Ana yön kuyruğu yan yön kuyruğunun `dominance_ratio` (1,5) katından büyükse program `1` (ana yön öncelikli), yan yön büyükse program `2` (yan yön öncelikli) seçilir. Yoğunluk düşünce varsayılan program `0` (sabit zamanlı plan) tekrar devreye girer.
 - **Sabit zamanlı modda** controller karar yazmaz, ancak veri hattı aynı şekilde çalışır; böylece iki modun sistem yükü eşit olur.
 
-Eşik değerleri `config/thresholds.yaml` dosyasındadır. Ana ve yan yön şerit grupları `config/approaches.yaml` içinde tanımlıdır.
+Eşik değerleri ve kontrol parametreleri `config/thresholds.yaml`, ana/yan yön şerit grupları `config/approaches.yaml` dosyasındadır.
 
 | Kavşak (`tls_id`) | Ad | Yüksek girişi (P90) | Yüksek çıkışı (0,8 × P90) |
 |---|---|---|---|
@@ -203,9 +204,8 @@ Toplu çalıştırma betiği (`run_all_v3.ps1`) ayrıca tek bir yeni koşuyla (`
 |---|---|
 | `failed to connect to the docker API` | Docker Desktop açık değil, uygulamayı başlatın. |
 | `spark` sürekli `Restarting` | `docker compose logs spark --tail 40` ile hata satırına bakın. Hesap şeması değiştiyse `docker compose up -d --force-recreate spark` ile sıfırlayın. |
-| Koşu --run-start-ms olmadan başlatılmıştır. Koşuyu experiments/run_clock.py çıktısıyla başlatın ya da Spark'ı docker compose up -d --force-recreate spark ile sıfırlayıp yaklaşık 60 saniye bekleyin.| Spark koşudan önce yeniden oluşturulmamıştır (Simülasyon Koşusu Çalıştırma bölümüne bakın). |
-| ClickHouse `Authentication failed` | `.env` içindeki `CLICKHOUSE_USER` ve `CLICKHOUSE_PASSWORD` değerleri ClickHouse'un ilk oluşturulduğu değerlerle aynı olmalıdır. |
-| Grafana'da `No data` | Koşu listesi yalnızca exp_ ile başlayıp _v3_ içeren run_id'leri gösterir; kendi koşunuza örneğin exp_deneme_v3_s1 adını verin. |
+| Koşunun başındaki pencereler tabloda yok | Koşu `--run-start-ms` olmadan başlatılmıştır. Koşuyu `experiments/run_clock.py` çıktısıyla başlatın ya da Spark'ı `docker compose up -d --force-recreate spark` ile sıfırlayıp yaklaşık 60 saniye bekleyin. || ClickHouse `Authentication failed` | `.env` içindeki `CLICKHOUSE_USER` ve `CLICKHOUSE_PASSWORD` değerleri ClickHouse'un ilk oluşturulduğu değerlerle aynı olmalıdır. |
+| Grafana'da `No data` | Üstteki **Kosu (run_id)** listesinden bir koşu seçin. Liste yalnızca `exp_` ile başlayıp `_v3_` içeren koşuları gösterir; kendi koşunuza örneğin `exp_demo_v3_s1` adını verin. |
 
 ## Harita, Veri ve Üçüncü Taraf Yazılımlar
 

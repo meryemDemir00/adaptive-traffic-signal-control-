@@ -85,7 +85,7 @@ pip install -r requirements-dev.txt
 Senaryolar: `normal`, `demand_surge` (ani talep artışı), `lane_closure` (şerit kapanması). Kontrol modları: `fixed` (sabit zamanlı) ve `adaptive` (eşik tabanlı).
 
 ```powershell
-docker compose --profile sim run --rm producer --run-id r001 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05 --run-start-ms $(python experiments/run_clock.py)
+docker compose --profile sim run --rm producer --run-id exp_demo_v3_s1 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05 --run-start-ms $(python experiments/run_clock.py)
 ```
 
 `--run-start-ms` verilmezse producer sistem saatini kullanır; ardışık koşularda Spark'ın ilk pencereleri geç veri sayıp atabilir.
@@ -99,6 +99,14 @@ docker compose --profile sim run --rm producer --run-id r001 --scenario demand_s
   python experiments/readiness_probe.py
   .\experiments\run_all_v3.ps1
   ```
+- **`run_all_v3.ps1` tamamlanmış koşuları atlar.** Depoda 18 koşunun kaydı (`experiments/results/run_log_v3.csv`) bulunduğundan, koşuları sıfırdan yeniden üretmek için önce bu dosyayı silin: `Remove-Item experiments\results\run_log_v3.csv`. 18 koşunun tamamı yaklaşık 1-1,5 saat sürer.
+- **Tek bir yeni koşuyu denemek için** kayıtlı olmayan bir seed verin (yaklaşık 4-5 dakika):
+  ```powershell
+  .\experiments\run_all_v3.ps1 -Scenarios normal -Seeds 4 -Modes fixed
+  ```
+  Kullanılabilir seçenekler: `-Scenarios`, `-Seeds`, `-Modes`, `-StepDelay` (varsayılan 0,05).
+- **Elle başlatılan bir koşunun son penceresi** bir sonraki veri gelene kadar kapanmaz. `python experiments/readiness_probe.py` komutu son pencereleri kapatır (toplu çalıştırma betiği bunu kendisi yapar).
+- **Dashboard** yalnızca `exp_` ile başlayıp `_v3_` içeren `run_id` değerlerini gösterir. Elle koşu başlatırken örneğin `--run-id exp_demo_v3_s1` kullanın.
 - Karşılaştırmanın adil olması için sabit ve adaptif koşularda aynı senaryo, aynı seed ve aynı `--step-delay` değeri kullanılmalıdır.
 - Aynı `run_id` ikinci kez kullanılmamalıdır.
 
@@ -108,22 +116,21 @@ Koşu çıktıları `experiments/results/` klasörüne yazılır.
 
 Spark her kavşak için 10 simülasyon saniyelik pencerede `avg_queue` (kuyruk), `avg_wait`, `avg_speed` ve `avg_occupancy` değerlerini hesaplar. Controller kuyruk değerine göre yoğunluk düzeyini belirler:
 
-- **Eşikler tahminle değil veriyle belirlenmiştir.** Normal senaryonun sabit zamanlı baseline koşularından (3 farklı seed) her kavşak için kuyruk dağılımı çıkarılmış; düşük yoğunluk P50'ye kadar, orta yoğunluk P50 ile P85 arası, yüksek yoğunluk P85'in üstüdür.
-- **Hysteresis:** Yüksek düzeye girmek için kuyruk P85'i aşmalı, çıkmak için `0.8 × P85` değerinin altına inmelidir.
-- **Ardışık pencere:** Yüksek yoğunluk art arda `CONTROL_CONSECUTIVE_WINDOWS` (varsayılan 3) pencere sürerse plan değişir.
+- **Eşikler tahminle değil veriyle belirlenmiştir.** Normal senaryonun sabit zamanlı koşularından (kalibrasyon için ayrı tutulan 101, 102 ve 103 seed'leri; değerlendirme koşuları 1, 2 ve 3 seed'leriyle yapılmıştır) Spark'ın 10 saniyelik pencere ortalamalarından (`avg_queue`) her kavşak için birleşik P90 hesaplanmış ve yüksek yoğunluk eşiği olarak alınmıştır.
+- **Hysteresis:** Yüksek düzeye girmek için kuyruk bu eşiği aşmalı, çıkmak için eşiğin `0.8` katının altına inmelidir.- **Ardışık pencere:** Yüksek yoğunluk art arda `CONTROL_CONSECUTIVE_WINDOWS` (varsayılan 3) pencere sürerse plan değişir.
 - **Minimum kontrol aralığı:** Bir kavşakta iki plan değişikliği arasında en az `CONTROL_MIN_INTERVAL_SECONDS` (varsayılan 30) simülasyon saniyesi geçer.
 - **Plan seçimi:** Ana yön kuyruğu yan yön kuyruğunun `dominance_ratio` (1,5) katından büyükse program `1` (ana yön öncelikli), yan yön büyükse program `2` (yan yön öncelikli) seçilir. Yoğunluk düşünce varsayılan program `0` (sabit zamanlı plan) tekrar devreye girer.
 - **Sabit zamanlı modda** controller karar yazmaz, ancak veri hattı aynı şekilde çalışır; böylece iki modun sistem yükü eşit olur.
 
 Eşik değerleri `config/thresholds.yaml` dosyasındadır. Ana ve yan yön şerit grupları `config/approaches.yaml` içinde tanımlıdır.
 
-| Kavşak | Orta sınırı (P50) | Yüksek girişi (P85) | Yüksek çıkışı (0,8 × P85) |
+| Kavşak (`tls_id`) | Ad | Yüksek girişi (P90) | Yüksek çıkışı (0,8 × P90) |
 |---|---|---|---|
-| B0 | 0 | 8,6 | 6,9 |
-| C0 | 0 | 12,06 | 9,6 |
-| C1 | 0 | 8,0 | 6,4 |
+| `cluster_1295374282_1295466141_9650452537` | Izmit Merkez Bati Kavsagi | 7,6 | 6,1 |
+| `cluster_2361311906_2361311907` | Izmit Merkez Ana Kavsak | 11,4 | 9,1 |
+| `cluster_4883607431_8149761648` | Izmit Merkez Dogu Kavsagi | 8,0 | 6,4 |
 
-Normal senaryoda pencerelerin yarısından fazlasında kuyruk oluşmadığı için P50 sıfırdır. Controller yalnızca yüksek eşiği kullanır.
+Controller yalnızca yüksek eşiği kullanır. Normal trafikte de pencerelerin yaklaşık onda biri P90'ın üstünde kaldığı için plan değişikliği, art arda 3 pencere (30 simülasyon saniyesi) şartıyla birlikte aranır; böylece olağan kırmızı ışık birikmeleri plan değişikliğine yol açmaz.
 
 ## Dashboard ve Ölçümler
 
@@ -184,7 +191,11 @@ py -3.11 -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
+## Yeniden Üretilebilirlik Testi
+
+Sistem, GitHub deposu boş bir klasöre klonlanarak sıfırdan test edilmiştir (13 Aralık 2026). Test ortamı: 8 GB RAM'li bir Windows bilgisayarı, Docker Desktop 4.99 (WSL2, 5 GB bellek), Docker Compose v5.7 ve Python 3.11.9. `.env.example` dosyası `.env` olarak kopyalanıp `docker compose up -d --build` çalıştırıldığında altı servisin tamamı ayağa kalkmış, ClickHouse tabloları ve görünümü kendiliğinden oluşmuş, tek bir `normal` / `fixed` koşusunda 717 pencere ve 3585 kayıtla yüzde 100 veri tamlığı elde edilmiştir. Test sırasında `clickhouse/init.sql` içindeki kullanıcı oluşturma komutunun ilk kurulumu engellediği görülmüş ve düzeltilmiştir.
 SUMO 1.28.0 yerelde kurulu olmalıdır (`sumo --version`, `netconvert --version`). Yerelden çalışan bir producer, Docker'daki Kafka'ya `localhost:29092` üzerinden bağlanır.
+Toplu çalıştırma betiği (`run_all_v3.ps1`) ayrıca tek bir yeni koşuyla (`normal`, `fixed`, seed 4) denenmiş; yığının açılması, producer imajının derlenmesi, hazır olma sondası ve koşu sonu doğrulaması (kavşak başına 240 pencere, 1200 kayıt) hatasız tamamlanmıştır.
 
 ## Sorun Giderme
 
@@ -192,13 +203,13 @@ SUMO 1.28.0 yerelde kurulu olmalıdır (`sumo --version`, `netconvert --version`
 |---|---|
 | `failed to connect to the docker API` | Docker Desktop açık değil, uygulamayı başlatın. |
 | `spark` sürekli `Restarting` | `docker compose logs spark --tail 40` ile hata satırına bakın. Hesap şeması değiştiyse `docker compose up -d --force-recreate spark` ile sıfırlayın. |
-| Koşunun başındaki pencereler tabloda yok | Spark koşudan önce yeniden oluşturulmamıştır (Simülasyon Koşusu Çalıştırma bölümüne bakın). |
+| Koşu --run-start-ms olmadan başlatılmıştır. Koşuyu experiments/run_clock.py çıktısıyla başlatın ya da Spark'ı docker compose up -d --force-recreate spark ile sıfırlayıp yaklaşık 60 saniye bekleyin.| Spark koşudan önce yeniden oluşturulmamıştır (Simülasyon Koşusu Çalıştırma bölümüne bakın). |
 | ClickHouse `Authentication failed` | `.env` içindeki `CLICKHOUSE_USER` ve `CLICKHOUSE_PASSWORD` değerleri ClickHouse'un ilk oluşturulduğu değerlerle aynı olmalıdır. |
-| Grafana'da `No data` | Üstteki **Kosu (run_id)** listesinden bir koşu seçildiğinden emin olun. |
+| Grafana'da `No data` | Koşu listesi yalnızca exp_ ile başlayıp _v3_ içeren run_id'leri gösterir; kendi koşunuza örneğin exp_deneme_v3_s1 adını verin. |
 
 ## Harita, Veri ve Üçüncü Taraf Yazılımlar
 
-- **Yol ağı:** OpenStreetMap, © OpenStreetMap contributors (ODbL lisansı). Kocaeli / İzmit'te, aynı arter üzerinde birbirini etkileyen üç sinyalli kavşak (`B0`, `C0`, `C1`) seçilmiş ve SUMO ağına dönüştürülmüştür.
+- **Yol ağı:** OpenStreetMap, © OpenStreetMap contributors (ODbL lisansı). Kocaeli / İzmit'te, aynı arter üzerinde birbirini etkileyen üç sinyalli kavşak (kimlikleri ve adları config/approaches.yaml içindedir) seçilmiş ve SUMO ağına dönüştürülmüştür.
 - **Trafik talebi:** Gerçek sayım verisi kullanılmamıştır; talep kontrollü ve tekrarlanabilir biçimde sentetik üretilmiştir.
 - **Yazılımlar:** Eclipse SUMO (EPL-2.0), Apache Kafka, Apache Spark, ClickHouse, Grafana, Docker.
 - **Python kütüphaneleri:** traci, sumolib, kafka-python, clickhouse-connect, PyYAML, python-dotenv, pandas, matplotlib, numpy.

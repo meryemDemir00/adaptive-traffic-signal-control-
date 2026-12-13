@@ -82,7 +82,11 @@ docker compose --profile sim run --rm producer \
 
 Önemli kurallar:
 
-- **Yığını bir kez başlatıp uçtan uca hazır olma sondasını çalıştırın.** experiments/run_clock.py sayesinde her koşudan önce Spark'ı yeniden oluşturmaya gerek yoktur; python experiments/readiness_probe.py hattı doğrular ve .\experiments\run_all_v3.ps1 tüm seriyi çalıştırır.
+- **Yığını bir kez başlatın, hazır olma sondasını çalıştırın, sonra seriyi başlatın.** `experiments/run_clock.py` koşular arasında olay zamanını monoton artırdığı için Spark'ı her koşudan önce yeniden oluşturmak gerekmez:
+  ```powershell
+  docker compose up -d
+  python experiments/readiness_probe.py
+  .\experiments\run_all_v3.ps1
 - Karşılaştırmanın adil olması için sabit ve adaptif koşularda aynı senaryo, aynı seed ve aynı `--step-delay` değeri kullanılmalıdır.
 - Aynı `run_id` ikinci kez kullanılmamalıdır.
 

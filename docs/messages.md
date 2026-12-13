@@ -18,7 +18,7 @@ Bu belge, servisler arasında Kafka üzerinden akan mesajların alanlarını, ti
 |Kafka anahtarı (key)|`run\_id:tls\_id`|
 |Topic adları|`.env.example` içindeki değerler: `traffic.raw`, `traffic.metrics`, `traffic.control`|
 
-`event\_time\_ms = run\_start\_ms + sim\_time \* 1000`. Spark pencereleri bu alanla çalışır, böylece simülasyon hızı sonucu etkilemez ve farklı koşular birbirine karışmaz. `run\_start\_ms` her koşuda producer'ın başlangıç anıdır.
+`event\_time\_ms = run\_start\_ms + sim\_time \* 1000`. Spark pencereleri bu alanla çalışır, böylece simülasyon hızı sonucu etkilemez ve farklı koşular birbirine karışmaz. `run\_start\_ms` her koşuda `experiments/run_clock.py` tarafından üretilen monoton artan başlangıç zamanıdır; ardışık koşularda Spark watermark'ının geri gitmesini önler.
 
 ## Veri akışı
 
@@ -119,6 +119,6 @@ Toplam gecikme = `applied\_at\_ms - source\_produced\_at\_ms`. Aşama payları d
 
 
 ### Aktif SUMO Kavşak Kimlikleri (	ls_id)
-* B0 (Batı-merkez sinyalize kavşak — Programlar:  , 1, 2)
-* C0 (Orta-güney sinyalize kavşak — Programlar:  , 1, 2)
-* C1 (Orta-kuzey sinyalize kavşak — Programlar:  , 1, 2)
+* B0 (Batı-merkez sinyalize kavşak — Programlar: 0, 1, 2)
+* C0 (Orta-güney sinyalize kavşak — Programlar: 0, 1, 2)
+* C1 (Orta-kuzey sinyalize kavşak — Programlar: 0, 1, 2)

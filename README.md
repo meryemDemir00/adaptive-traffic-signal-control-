@@ -87,6 +87,7 @@ docker compose --profile sim run --rm producer \
   docker compose up -d
   python experiments/readiness_probe.py
   .\experiments\run_all_v3.ps1
+  ```
 - Karşılaştırmanın adil olması için sabit ve adaptif koşularda aynı senaryo, aynı seed ve aynı `--step-delay` değeri kullanılmalıdır.
 - Aynı `run_id` ikinci kez kullanılmamalıdır.
 

@@ -32,7 +32,7 @@ Mesaj alanları, tipler ve birimler için [docs/messages.md](docs/messages.md) d
 
 - Docker Desktop (Windows'ta WSL2 ile) ve Docker Compose v2
 - Git
-- WSL2'ye en az 6 GB bellek ayrılması önerilir. Windows'ta `C:\Users\<KULLANICI>\.wslconfig` dosyası:
+- WSL2'ye en az 6 GB bellek ayrılması önerilir (5 GB ile de 8 GB RAM'li bir bilgisayarda çalıştırılmıştır). Windows'ta `C:\Users\<KULLANICI>\.wslconfig` dosyası:
   ```
   [wsl2]
   memory=6GB
@@ -40,8 +40,9 @@ Mesaj alanları, tipler ve birimler için [docs/messages.md](docs/messages.md) d
   ```
   Değişiklikten sonra `wsl --shutdown` çalıştırıp Docker Desktop'ı yeniden başlatın.
 - Spark ilk açılışta Kafka paketini indirir, bu nedenle ilk çalıştırmada internet bağlantısı gerekir.
-
-Yerel geliştirme için (isteğe bağlı): Python 3.11 ve SUMO 1.28.0 (sumo.dlr.de).
+- Python 3.11 (`py -3.11` komutu çalışmalı). Deney betikleri (`experiments/readiness_probe.py`, `experiments/run_clock.py`) bunu kullanır.
+- Windows PowerShell 5.1 veya üzeri. Betikler çalışmazsa bir kez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` çalıştırın.
+- Yalnızca yerel geliştirme için (isteğe bağlı): SUMO 1.28.0 (sumo.dlr.de). Docker ile çalıştırmak için gerekmez.
 
 ## Hızlı Başlangıç
 
@@ -58,7 +59,7 @@ docker compose up -d --build
 # Servislerin durumuna bakın (kafka-init işini bitirip "Exited (0)" olur)
 docker compose ps
 ```
-
+İlk kurulum yaklaşık 10-20 dakika sürer (imajlar indirilir ve derlenir; Spark ilk açılışta Kafka paketini indirir). Producer imajı SUMO ile birlikte ilk koşuda derlenir (yaklaşık 2 dakika); önceden derlemek için `docker compose --profile sim build producer` çalıştırılabilir.
 Tüm yapılandırma değerleri (topic adları, ClickHouse bağlantısı, pencere süresi, kontrol parametreleri) `.env` dosyasından okunur, kodda gömülü değildir. Örnek değerler `.env.example` içindedir.
 
 Erişim adresleri:
@@ -73,12 +74,22 @@ Grafana'da **Adaptif Trafik Sinyal Kontrolu** dashboard'u ve ClickHouse veri kay
 
 ## Simülasyon Koşusu Çalıştırma
 
+Önce Python ortamını hazırlayın (bir kez):
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+```
+
 Senaryolar: `normal`, `demand_surge` (ani talep artışı), `lane_closure` (şerit kapanması). Kontrol modları: `fixed` (sabit zamanlı) ve `adaptive` (eşik tabanlı).
 
-```bash
-docker compose --profile sim run --rm producer \
-  --run-id r001 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05 --run-start-ms $(python experiments/run_clock.py)
+```powershell
+docker compose --profile sim run --rm producer --run-id r001 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05 --run-start-ms $(python experiments/run_clock.py)
 ```
+
+`--run-start-ms` verilmezse producer sistem saatini kullanır; ardışık koşularda Spark'ın ilk pencereleri geç veri sayıp atabilir.
+
 
 Önemli kurallar:
 

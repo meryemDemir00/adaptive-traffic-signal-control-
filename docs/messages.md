@@ -2,23 +2,23 @@
 
 Bu belge, servisler arasında Kafka üzerinden akan mesajların alanlarını, tiplerini ve birimlerini tanımlar. Producer (Kişi A), Spark job'u ve controller (Kişi B) bu sözleşmeye göre yazılır. Değişiklik gerekirse önce bu dosya güncellenir, sonra kod.
 
-> Durum: \*\*v1, ekip kararı verildi.\*\* Kararlar en altta "Kararlar" bölümünde. `tls\_id` değerleri harita hazır olunca eklenecek.
+> Durum: **v1, ekip kararı verildi.** Kararlar en altta "Kararlar" bölümünde. `tls_id` değerleri harita hazır olunca eklenecek.
 
 ## Genel kurallar
 
 |Konu|Karar|
 |-|-|
 |Mesaj biçimi|JSON, UTF-8, tek satır|
-|Zaman damgaları|`\*\_ms` ile biten alanlar epoch milisaniye (tamsayı)|
-|Simülasyon zamanı|`sim\_time` saniye (ondalıklı olabilir)|
+|Zaman damgaları|`*_ms` ile biten alanlar epoch milisaniye (tamsayı)|
+|Simülasyon zamanı|`sim_time` saniye (ondalıklı olabilir)|
 |Hız|m/s|
 |Bekleme süresi|saniye|
 |Doluluk (occupancy)|yüzde, 0-100 (SUMO'nun döndürdüğü değer)|
 |Kuyruk|durmakta olan araç sayısı (SUMO `getLastStepHaltingNumber`)|
-|Kafka anahtarı (key)|`run\_id:tls\_id`|
+|Kafka anahtarı (key)|`run_id:tls_id`|
 |Topic adları|`.env.example` içindeki değerler: `traffic.raw`, `traffic.metrics`, `traffic.control`|
 
-`event\_time\_ms = run\_start\_ms + sim\_time \* 1000`. Spark pencereleri bu alanla çalışır, böylece simülasyon hızı sonucu etkilemez ve farklı koşular birbirine karışmaz. `run\_start\_ms` her koşuda `experiments/run_clock.py` tarafından üretilen monoton artan başlangıç zamanıdır; ardışık koşularda Spark watermark'ının geri gitmesini önler.
+`event_time_ms = run_start_ms + sim_time * 1000`. Spark pencereleri bu alanla çalışır, böylece simülasyon hızı sonucu etkilemez ve farklı koşular birbirine karışmaz. `run_start_ms` her koşuda `experiments/run_clock.py` tarafından üretilen monoton artan başlangıç zamanıdır; ardışık koşularda Spark watermark'ının geri gitmesini önler.
 
 ## Veri akışı
 
@@ -36,50 +36,50 @@ Sıklık: her 2 simülasyon saniyesinde, kavşak başına bir mesaj.
 
 |Alan|Tip|Açıklama|
 |-|-|-|
-|`run\_id`|string|Koşunun benzersiz kimliği|
-|`scenario`|string|Senaryo adı (öneri: `normal`, `demand\_surge`, `lane\_closure`)|
+|`run_id`|string|Koşunun benzersiz kimliği|
+|`scenario`|string|Senaryo adı (öneri: `normal`, `demand_surge`, `lane_closure`)|
 |`mode`|string|`fixed` veya `adaptive`|
 |`seed`|int|Rastgele tohum|
-|`sim\_time`|float|Simülasyon zamanı (s)|
-|`event\_time\_ms`|int|`run\_start\_ms + sim\_time\*1000`|
-|`produced\_at\_ms`|int|Mesajın producer tarafından üretildiği gerçek zaman|
-|`tls\_id`|string|Sinyalli kavşak kimliği|
-|`total\_halting`|int|Kavşağın tüm yaklaşım şeritlerindeki duran araç sayısı|
-|`queue\_main`|int|Ana yön gruplarındaki duran araç sayısı|
-|`queue\_side`|int|Yan yön gruplarındaki duran araç sayısı|
-|`avg\_waiting\_time`|float|Yaklaşım şeritlerinde ortalama bekleme (s)|
-|`avg\_speed`|float|Yaklaşım şeritlerinde ortalama hız (m/s)|
-|`avg\_occupancy`|float|Ortalama doluluk (%)|
-|`vehicle\_count`|int|Yaklaşım şeritlerindeki araç sayısı|
+|`sim_time`|float|Simülasyon zamanı (s)|
+|`event_time_ms`|int|`run_start_ms + sim_time*1000`|
+|`produced_at_ms`|int|Mesajın producer tarafından üretildiği gerçek zaman|
+|`tls_id`|string|Sinyalli kavşak kimliği|
+|`total_halting`|int|Kavşağın tüm yaklaşım şeritlerindeki duran araç sayısı|
+|`queue_main`|int|Ana yön gruplarındaki duran araç sayısı|
+|`queue_side`|int|Yan yön gruplarındaki duran araç sayısı|
+|`avg_waiting_time`|float|Yaklaşım şeritlerinde ortalama bekleme (s)|
+|`avg_speed`|float|Yaklaşım şeritlerinde ortalama hız (m/s)|
+|`avg_occupancy`|float|Ortalama doluluk (%)|
+|`vehicle_count`|int|Yaklaşım şeritlerindeki araç sayısı|
 
 Örnek:
 
 ```json
-{"run\_id":"r001","scenario":"normal","mode":"fixed","seed":1,"sim\_time":120.0,"event\_time\_ms":1767000120000,"produced\_at\_ms":1767000005123,"tls\_id":"cluster_1295374282_1295466141_9650452537","total\_halting":7,"queue\_main":5,"queue\_side":2,"avg\_waiting\_time":4.8,"avg\_speed":3.1,"avg\_occupancy":12.4,"vehicle\_count":18}
+{"run_id":"r001","scenario":"normal","mode":"fixed","seed":1,"sim_time":120.0,"event_time_ms":1767000120000,"produced_at_ms":1767000005123,"tls_id":"cluster_1295374282_1295466141_9650452537","total_halting":7,"queue_main":5,"queue_side":2,"avg_waiting_time":4.8,"avg_speed":3.1,"avg_occupancy":12.4,"vehicle_count":18}
 ```
 
 ## 2\. `traffic.metrics`
 
 Yazan: Spark (Kişi B). Okuyan: controller, ClickHouse.
-Pencere: 10 simülasyon saniyesi, `run\_id` + `tls\_id` kırılımında.
+Pencere: 10 simülasyon saniyesi, `run_id` + `tls_id` kırılımında.
 
 |Alan|Tip|Açıklama|
 |-|-|-|
-|`run\_id`|string||
-|`tls\_id`|string||
+|`run_id`|string||
+|`tls_id`|string||
 | `scenario` | string | Pencerenin ait olduğu senaryo (`traffic.raw` ile aynı) |
 | `mode` | string | `fixed` veya `adaptive`. Controller sadece `adaptive` modda karar yayınlar |
-|`window\_start\_ms`|int|Pencere başlangıcı (`event\_time\_ms` ekseninde)|
-|`window\_end\_ms`|int|Pencere bitişi|
-|`sim\_time\_end`|float|Pencerenin bittiği simülasyon zamanı (s)|
-|`last\_produced\_at\_ms`|int|Penceredeki en son `produced\_at\_ms` (gecikme ölçümü için)|
-|`spark\_out\_at\_ms`|int|Spark'ın sonucu yazdığı gerçek zaman|
-|`avg\_queue`|float|Pencere ortalaması `total\_halting`|
-|`avg\_queue\_main`|float|Pencere ortalaması `queue\_main`|
-|`avg\_queue\_side`|float|Pencere ortalaması `queue\_side`|
-|`avg\_wait`|float|Pencere ortalaması `avg\_waiting\_time` (s)|
-|`avg\_speed`|float|Pencere ortalaması `avg\_speed` (m/s)|
-|`avg\_occupancy`|float|Pencere ortalaması `avg\_occupancy` (%)|
+|`window_start_ms`|int|Pencere başlangıcı (`event_time_ms` ekseninde)|
+|`window_end_ms`|int|Pencere bitişi|
+|`sim_time_end`|float|Pencerenin bittiği simülasyon zamanı (s)|
+|`last_produced_at_ms`|int|Penceredeki en son `produced_at_ms` (gecikme ölçümü için)|
+|`spark_out_at_ms`|int|Spark'ın sonucu yazdığı gerçek zaman|
+|`avg_queue`|float|Pencere ortalaması `total_halting`|
+|`avg_queue_main`|float|Pencere ortalaması `queue_main`|
+|`avg_queue_side`|float|Pencere ortalaması `queue_side`|
+|`avg_wait`|float|Pencere ortalaması `avg_waiting_time` (s)|
+|`avg_speed`|float|Pencere ortalaması `avg_speed` (m/s)|
+|`avg_occupancy`|float|Pencere ortalaması `avg_occupancy` (%)|
 | `n_records` | int | Penceredeki ham kayıt sayısı (sistem metrikleri için) |
 
 Spark yalnızca bu ortalamaları hesaplar. Düşük/orta/yüksek sınıflaması controller'da yapılır (analiz ve kontrol katmanları ayrı).
@@ -90,35 +90,35 @@ Yazan: controller (Kişi B). Okuyan: producer (Kişi A), sinyal planını uygula
 
 |Alan|Tip|Açıklama|
 |-|-|-|
-|`run\_id`|string||
-|`tls\_id`|string||
-|`program\_id`|string|Uygulanacak sinyal programı (`0` sabit/varsayılan, `1` ana yön öncelikli, `2` yan yön öncelikli)|
-|`decided\_at\_ms`|int|Controller'ın kararı verdiği gerçek zaman|
-|`source\_produced\_at\_ms`|int|Kararın dayandığı pencerenin `last\_produced\_at\_ms` değeri|
-|`sim\_time`|float|Kararın dayandığı pencerenin `sim\_time\_end` değeri|
-|`reason`|string|Kısa gerekçe (örn. `high\_queue\_main`, `return\_to\_default`)|
+|`run_id`|string||
+|`tls_id`|string||
+|`program_id`|string|Uygulanacak sinyal programı (`0` sabit/varsayılan, `1` ana yön öncelikli, `2` yan yön öncelikli)|
+|`decided_at_ms`|int|Controller'ın kararı verdiği gerçek zaman|
+|`source_produced_at_ms`|int|Kararın dayandığı pencerenin `last_produced_at_ms` değeri|
+|`sim_time`|float|Kararın dayandığı pencerenin `sim_time_end` değeri|
+|`reason`|string|Kısa gerekçe (örn. `high_queue_main`, `return_to_default`)|
 
-Plan uygulandıktan sonra producer `applied\_at\_ms` ve `applied\_sim\_time` değerlerini kaydeder. Bu iki alan `traffic.control` mesajında yoktur, producer bunları doğrudan ClickHouse `control\_events` tablosuna yazar.
+Plan uygulandıktan sonra producer `applied_at_ms` ve `applied_sim_time` değerlerini kaydeder. Bu iki alan `traffic.control` mesajında yoktur, producer bunları doğrudan ClickHouse `control_events` tablosuna yazar.
 
 ## Gecikme ölçümü
 
 Gerçek zaman damgaları sırayla:
 
-`produced\_at\_ms` (producer) → `spark\_out\_at\_ms` (Spark) → `decided\_at\_ms` (controller) → `applied\_at\_ms` (producer, plan uygulandığında)
+`produced_at_ms` (producer) → `spark_out_at_ms` (Spark) → `decided_at_ms` (controller) → `applied_at_ms` (producer, plan uygulandığında)
 
-Toplam gecikme = `applied\_at\_ms - source\_produced\_at\_ms`. Aşama payları da bu damgalardan ayrı ayrı hesaplanır. Simülasyon zamanı gecikmesi: `applied\_sim\_time - sim\_time`.
+Toplam gecikme = `applied_at_ms - source_produced_at_ms`. Aşama payları da bu damgalardan ayrı ayrı hesaplanır. Simülasyon zamanı gecikmesi: `applied_sim_time - sim_time`.
 
 ## Kararlar
 
-1. **Mesaj biçimi JSON.** Python (`kafka-python`) ve Spark (`from\_json`) ile doğrudan çalışır, ek şema aracı gerekmez.
-2. **Senaryo adları:** `normal`, `demand\_surge`, `lane\_closure`. Türkçe karakter ve boşluk kullanılmaz, dosya adlarında ve veritabanında sorun çıkarmaz.
-3. **`total\_halting = queue\_main + queue\_side`.** Yaklaşım şeritlerinin tamamı `config/approaches.yaml` içinde ana ya da yan gruba atanır. Hiçbir şerit grupsuz kalmaz, böylece toplam her zaman tutarlıdır.
-4. **`tls\_id`:** haritadan çıkan gerçek SUMO kavşak kimlikleri. Harita hazır olunca Kişi A bu belgeye ekler.
+1. **Mesaj biçimi JSON.** Python (`kafka-python`) ve Spark (`from_json`) ile doğrudan çalışır, ek şema aracı gerekmez.
+2. **Senaryo adları:** `normal`, `demand_surge`, `lane_closure`. Türkçe karakter ve boşluk kullanılmaz, dosya adlarında ve veritabanında sorun çıkarmaz.
+3. **`total_halting = queue_main + queue_side`.** Yaklaşım şeritlerinin tamamı `config/approaches.yaml` içinde ana ya da yan gruba atanır. Hiçbir şerit grupsuz kalmaz, böylece toplam her zaman tutarlıdır.
+4. **`tls_id`:** haritadan çıkan gerçek SUMO kavşak kimlikleri. Harita hazır olunca Kişi A bu belgeye ekler.
 5. **Birim ve zaman kuralları** yukarıdaki "Genel kurallar" tablosundaki gibi: m/s, saniye, % doluluk, epoch ms.
 6. **Örnekleme aralığı 2 simülasyon saniyesi.** 10 saniyelik pencerede yaklaşık 5 örnek düşer, ortalama için yeterlidir. Gerekirse sonra `.env` üzerinden değiştirilebilir, sözleşme değişmez.
 
 
-### Aktif SUMO Kavşak Kimlikleri (	ls_id)
-* B0 (Batı-merkez sinyalize kavşak — Programlar: 0, 1, 2)
-* C0 (Orta-güney sinyalize kavşak — Programlar: 0, 1, 2)
-* C1 (Orta-kuzey sinyalize kavşak — Programlar: 0, 1, 2)
+### Aktif SUMO Kavşak Kimlikleri (tls_id)
+- cluster_1295374282_1295466141_9650452537 (Izmit Merkez Bati Kavsagi, programlar: 0, 1, 2)
+- cluster_2361311906_2361311907 (Izmit Merkez Ana Kavsak, programlar: 0, 1, 2)
+- cluster_4883607431_8149761648 (Izmit Merkez Dogu Kavsagi, programlar: 0, 1, 2)

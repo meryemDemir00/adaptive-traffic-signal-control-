@@ -77,15 +77,16 @@ Senaryolar: `normal`, `demand_surge` (ani talep artışı), `lane_closure` (şer
 
 ```bash
 docker compose --profile sim run --rm producer \
-  --run-id r001 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05
+  --run-id r001 --scenario demand_surge --mode adaptive --seed 1 --step-delay 0.05 --run-start-ms $(python experiments/run_clock.py)
 ```
 
 Önemli kurallar:
 
-- **Her koşudan önce Spark yeniden oluşturulmalıdır.** Pencereler simülasyon zamanıyla çalıştığı için Spark'ın watermark saati bir koşunun sonunda ileride kalır; yeniden oluşturulmazsa sonraki koşunun başı geç veri sayılıp tabloya yazılmaz.
-  ```bash
-  docker compose up -d --force-recreate spark
-  # yaklaşık 60 saniye bekleyin, sonra koşuyu başlatın
+- **Yığını bir kez başlatın, hazır olma sondasını çalıştırın, sonra seriyi başlatın.** `experiments/run_clock.py` koşular arasında olay zamanını monoton artırdığı için Spark'ı her koşudan önce yeniden oluşturmak gerekmez:
+  ```powershell
+  docker compose up -d
+  python experiments/readiness_probe.py
+  .\experiments\run_all_v3.ps1
   ```
 - Karşılaştırmanın adil olması için sabit ve adaptif koşularda aynı senaryo, aynı seed ve aynı `--step-delay` değeri kullanılmalıdır.
 - Aynı `run_id` ikinci kez kullanılmamalıdır.

@@ -24,7 +24,7 @@
           "type": "grafana-clickhouse-datasource",
           "uid": "clickhouse"
         },
-        "query": "SELECT run_id FROM traffic.metrics GROUP BY run_id ORDER BY max(window_end_ms) DESC",
+        "query": "SELECT run_id FROM traffic.metrics WHERE startsWith(run_id, 'exp_') AND position(run_id, '_v3_') > 0 GROUP BY run_id ORDER BY max(window_end_ms) DESC",
         "refresh": 1,
         "sort": 0,
         "multi": false,
@@ -400,7 +400,7 @@
           "editorType": "sql",
           "format": 0,
           "queryType": "table",
-          "rawSql": "SELECT run_id AS Kosu, mode AS Mod, scenario AS Senaryo, records_total AS Kayit, windows AS Pencere, wall_seconds AS Sure_s, records_per_sec AS Kayit_sn, completeness_pct AS Surerlilik_yuzde, max_gap_ms AS Maks_bosluk_ms, decisions AS Karar, e2e_avg_ms AS Gecikme_ort_ms, e2e_max_ms AS Gecikme_maks_ms FROM traffic.run_system_metrics ORDER BY run_id",
+          "rawSql": "SELECT run_id AS Kosu, mode AS Mod, scenario AS Senaryo, records_total AS Kayit, windows AS Pencere, wall_seconds AS Sure_s, records_per_sec AS Kayit_sn, completeness_pct AS Surerlilik_yuzde, max_gap_ms AS Maks_bosluk_ms, decisions AS Karar, e2e_avg_ms AS Gecikme_ort_ms, e2e_max_ms AS Gecikme_maks_ms FROM traffic.run_system_metrics WHERE startsWith(run_id, 'exp_') AND position(run_id, '_v3_') > 0 ORDER BY run_id",
           "refId": "A"
         }
       ]

@@ -47,8 +47,8 @@ Mesaj alanları, tipler ve birimler için [docs/messages.md](docs/messages.md) d
 ## Hızlı Başlangıç
 
 ```bash
-git clone <repo-adresi>
-cd <repo-klasoru>
+git clone https://github.com/meryemDemir00/adaptive-traffic-signal-control-.git
+cd adaptive-traffic-signal-control-
 
 # Ortam dosyasını oluşturun (Windows PowerShell: Copy-Item .env.example .env)
 cp .env.example .env
@@ -204,7 +204,8 @@ Toplu çalıştırma betiği (`run_all_v3.ps1`) ayrıca tek bir yeni koşuyla (`
 |---|---|
 | `failed to connect to the docker API` | Docker Desktop açık değil, uygulamayı başlatın. |
 | `spark` sürekli `Restarting` | `docker compose logs spark --tail 40` ile hata satırına bakın. Hesap şeması değiştiyse `docker compose up -d --force-recreate spark` ile sıfırlayın. |
-| Koşunun başındaki pencereler tabloda yok | Koşu `--run-start-ms` olmadan başlatılmıştır. Koşuyu `experiments/run_clock.py` çıktısıyla başlatın ya da Spark'ı `docker compose up -d --force-recreate spark` ile sıfırlayıp yaklaşık 60 saniye bekleyin. || ClickHouse `Authentication failed` | `.env` içindeki `CLICKHOUSE_USER` ve `CLICKHOUSE_PASSWORD` değerleri ClickHouse'un ilk oluşturulduğu değerlerle aynı olmalıdır. |
+| Koşunun başındaki pencereler tabloda yok | Koşu `--run-start-ms` olmadan başlatılmıştır. Koşuyu `experiments/run_clock.py` çıktısıyla başlatın ya da Spark'ı `docker compose up -d --force-recreate spark` ile sıfırlayıp yaklaşık 60 saniye bekleyin. |
+| ClickHouse `Authentication failed` | `.env` içindeki `CLICKHOUSE_USER` ve `CLICKHOUSE_PASSWORD` değerleri ClickHouse'un ilk oluşturulduğu değerlerle aynı olmalıdır. |
 | Grafana'da `No data` | Üstteki **Kosu (run_id)** listesinden bir koşu seçin. Liste yalnızca `exp_` ile başlayıp `_v3_` içeren koşuları gösterir; kendi koşunuza örneğin `exp_demo_v3_s1` adını verin. |
 
 ## Harita, Veri ve Üçüncü Taraf Yazılımlar

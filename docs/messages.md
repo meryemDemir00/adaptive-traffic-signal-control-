@@ -1,8 +1,6 @@
-# Kafka Mesaj Sözleşmesi (TASLAK)
+# Kafka Mesaj Sözleşmesi
 
-Bu belge, servisler arasında Kafka üzerinden akan mesajların alanlarını, tiplerini ve birimlerini tanımlar. Producer (Kişi A), Spark job'u ve controller (Kişi B) bu sözleşmeye göre yazılır. Değişiklik gerekirse önce bu dosya güncellenir, sonra kod.
-
-> Durum: **v1, ekip kararı verildi.** Kararlar en altta "Kararlar" bölümünde. `tls_id` değerleri harita hazır olunca eklenecek.
+Bu belge, servisler arasında Kafka üzerinden akan mesajların alanlarını, tiplerini ve birimlerini tanımlar. producer, Spark job'u ve controller bu sözleşmeye göre uyarlanır. Değişiklik gerekirse önce bu dosya güncellenir, sonra kod.
 
 ## Genel kurallar
 
@@ -31,7 +29,7 @@ SUMO -TraCI-> producer -> \[traffic.raw] -> Spark -> \[traffic.metrics] -> contr
 
 ## 1\. `traffic.raw`
 
-Yazan: producer (Kişi A). Okuyan: Spark.
+Yazan: producer. Okuyan: Spark.
 Sıklık: her 2 simülasyon saniyesinde, kavşak başına bir mesaj.
 
 |Alan|Tip|Açıklama|
@@ -60,13 +58,13 @@ Sıklık: her 2 simülasyon saniyesinde, kavşak başına bir mesaj.
 
 ## 2\. `traffic.metrics`
 
-Yazan: Spark (Kişi B). Okuyan: controller, ClickHouse.
+Yazan: Spark. Okuyan: controller, ClickHouse.
 Pencere: 10 simülasyon saniyesi, `run_id` + `tls_id` kırılımında.
 
 |Alan|Tip|Açıklama|
 |-|-|-|
-|`run_id`|string||
-|`tls_id`|string||
+|`run_id`|string|Koşunun benzersiz kimliği (`traffic.raw` ile aynı)|
+|`tls_id`|string|Sinyalli kavşak kimliği (`traffic.raw` ile aynı)|
 | `scenario` | string | Pencerenin ait olduğu senaryo (`traffic.raw` ile aynı) |
 | `mode` | string | `fixed` veya `adaptive`. Controller sadece `adaptive` modda karar yayınlar |
 |`window_start_ms`|int|Pencere başlangıcı (`event_time_ms` ekseninde)|
@@ -86,12 +84,12 @@ Spark yalnızca bu ortalamaları hesaplar. Düşük/orta/yüksek sınıflaması 
 
 ## 3\. `traffic.control`
 
-Yazan: controller (Kişi B). Okuyan: producer (Kişi A), sinyal planını uygulayıcı.
+Yazan: controller. Okuyan: producer, sinyal planını uygulayıcı.
 
 |Alan|Tip|Açıklama|
 |-|-|-|
-|`run_id`|string||
-|`tls_id`|string||
+|`run_id`|string|Koşunun benzersiz kimliği (kararın ait olduğu koşu)|
+|`tls_id`|string|Plan değişikliği uygulanacak sinyalli kavşak kimliği|
 |`program_id`|string|Uygulanacak sinyal programı (`0` sabit/varsayılan, `1` ana yön öncelikli, `2` yan yön öncelikli)|
 |`decided_at_ms`|int|Controller'ın kararı verdiği gerçek zaman|
 |`source_produced_at_ms`|int|Kararın dayandığı pencerenin `last_produced_at_ms` değeri|
@@ -106,14 +104,14 @@ Gerçek zaman damgaları sırayla:
 
 `produced_at_ms` (producer) → `spark_out_at_ms` (Spark) → `decided_at_ms` (controller) → `applied_at_ms` (producer, plan uygulandığında)
 
-Toplam gecikme = `applied_at_ms - source_produced_at_ms`. Aşama payları da bu damgalardan ayrı ayrı hesaplanır. Simülasyon zamanı gecikmesi: `applied_sim_time - sim_time`.
+Toplam gecikme = `applied_at_ms - source_produced_at_ms`. Aşama payları da bu damgalardan ayrı ayrı hesaplanır. Simülasyon zamanı gecikmesi ise `applied_sim_time - sim_time` olarak hesaplanır; `applied_at_ms` ve `applied_sim_time` alanları `traffic.control` Kafka mesajında yer almaz, producer tarafından plan uygulandıktan sonra doğrudan ClickHouse `control_events` tablosuna yazılır.
 
 ## Kararlar
 
 1. **Mesaj biçimi JSON.** Python (`kafka-python`) ve Spark (`from_json`) ile doğrudan çalışır, ek şema aracı gerekmez.
 2. **Senaryo adları:** `normal`, `demand_surge`, `lane_closure`. Türkçe karakter ve boşluk kullanılmaz, dosya adlarında ve veritabanında sorun çıkarmaz.
 3. **`total_halting = queue_main + queue_side`.** Yaklaşım şeritlerinin tamamı `config/approaches.yaml` içinde ana ya da yan gruba atanır. Hiçbir şerit grupsuz kalmaz, böylece toplam her zaman tutarlıdır.
-4. **`tls_id`:** haritadan çıkan gerçek SUMO kavşak kimlikleri. Harita hazır olunca Kişi A bu belgeye ekler.
+4. **`tls_id`:** haritadan çıkan gerçek SUMO kavşak kimlikleri.
 5. **Birim ve zaman kuralları** yukarıdaki "Genel kurallar" tablosundaki gibi: m/s, saniye, % doluluk, epoch ms.
 6. **Örnekleme aralığı 2 simülasyon saniyesi.** 10 saniyelik pencerede yaklaşık 5 örnek düşer, ortalama için yeterlidir. Gerekirse sonra `.env` üzerinden değiştirilebilir, sözleşme değişmez.
 

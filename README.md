@@ -125,13 +125,13 @@ Spark her kavşak için 10 simülasyon saniyelik pencerede `avg_queue` (kuyruk),
 
 Eşik değerleri ve kontrol parametreleri `config/thresholds.yaml`, ana/yan yön şerit grupları `config/approaches.yaml` dosyasındadır.
 
-| Kavşak (`tls_id`) | Ad | Yüksek girişi (P90) | Yüksek çıkışı (0,8 × P90) |
-|---|---|---|---|
-| `cluster_1295374282_1295466141_9650452537` | Izmit Merkez Bati Kavsagi | 7,6 | 6,1 |
-| `cluster_2361311906_2361311907` | Izmit Merkez Ana Kavsak | 11,4 | 9,1 |
-| `cluster_4883607431_8149761648` | Izmit Merkez Dogu Kavsagi | 8,0 | 6,4 |
+| Kavşak (`tls_id`) | Ad | Orta eşiği (0,5 × P90) | Yüksek girişi (P90) | Yüksek çıkışı (0,8 × P90) |
+|---|---|---|---|---|
+| `cluster_1295374282_1295466141_9650452537` | Izmit Merkez Bati Kavsagi | 3,8 | 7,6 | 6,1 |
+| `cluster_2361311906_2361311907` | Izmit Merkez Ana Kavsak | 5,7 | 11,4 | 9,1 |
+| `cluster_4883607431_8149761648` | Izmit Merkez Dogu Kavsagi | 4,0 | 8,0 | 6,4 |
 
-Controller yalnızca yüksek eşiği kullanır. Normal trafikte de pencerelerin yaklaşık onda biri P90'ın üstünde kaldığı için plan değişikliği, art arda 3 pencere (30 simülasyon saniyesi) şartıyla birlikte aranır; böylece olağan kırmızı ışık birikmeleri plan değişikliğine yol açmaz.
+Kavşaklar veri üzerinden **düşük (`low`)**, **orta (`medium`)** ve **yüksek (`high`)** yoğunluk düzeylerine ayrılır (`medium` eşiği izleme ve sınıflandırma amaçlıdır). Sinyal planı değişikliği yalnızca **yüksek** yoğunlukta (P90 eşiği ve `0,8 × P90` hysteresis bandı) art arda 3 pencere (30 simülasyon saniyesi) boyunca sürdüğünde tetiklenir; düşük ve orta düzeylerde varsayılan dengeli program (`0`) korunur. Böylece olağan kırmızı ışık birikmeleri ve orta yoğunluktaki dalgalanmalar gereksiz plan değişimine yol açmaz.
 
 ## Deney Sonuçları (v3)
 

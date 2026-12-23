@@ -15,8 +15,11 @@ programs:
 
 intersections:
   cluster_1295374282_1295466141_9650452537:
+    medium: 3.8 # Bati Kavsagi (izleme / siniflandirma)
     high: 7.6   # Bati Kavsagi P90
   cluster_2361311906_2361311907:
+    medium: 5.7 # Merkez Kavsagi (izleme / siniflandirma)
     high: 11.4  # Merkez Kavsagi P90
   cluster_4883607431_8149761648:
+    medium: 4.0 # Dogu Kavsagi (izleme / siniflandirma)
     high: 8.0   # Dogu Kavsagi P90

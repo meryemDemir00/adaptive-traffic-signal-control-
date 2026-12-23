@@ -25,6 +25,7 @@ INTERSECTIONS = CFG["intersections"]
 class State:
     def __init__(self):
         self.high = False
+        self.level = "low"
         self.high_windows = 0
         self.calm_windows = 0
         self.program = PROGRAMS["default"]
@@ -37,10 +38,14 @@ def update_level(state, q, th):
             state.high = False
     elif q > th["high"]:
         state.high = True
+
     if state.high:
+        state.level = "high"
         state.high_windows += 1
         state.calm_windows = 0
     else:
+        medium_th = th.get("medium", th["high"] * 0.5)
+        state.level = "medium" if q >= medium_th else "low"
         state.high_windows = 0
         state.calm_windows += 1
 
@@ -97,6 +102,7 @@ def main():
             "run_id": m["run_id"],
             "tls_id": m["tls_id"],
             "program_id": program,
+            "density_level": state.level,
             "decided_at_ms": int(time.time() * 1000),
             "source_produced_at_ms": m["last_produced_at_ms"],
             "sim_time": m["sim_time_end"],

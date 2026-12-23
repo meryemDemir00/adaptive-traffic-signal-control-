@@ -8,6 +8,7 @@ SUMO ile simüle edilen gerçek bir yol ağındaki (OpenStreetMap, Kocaeli / İz
 
 ## Mimari
 
+
 ```
 SUMO ─TraCI─> producer ──> [traffic.raw] ──> Spark ──> [traffic.metrics] ──> controller
    ^              ^                              └──> ClickHouse ──> Grafana        │
@@ -25,6 +26,8 @@ Analiz ve kontrol katmanları ayrıdır: Spark yalnızca pencere bazlı gösterg
 | `controller` | `traffic.metrics` topic'ini okur, eşik kurallarını uygular, kararı `traffic.control` topic'ine yazar. |
 | `clickhouse` | Zaman serisi ve analitik depolama (24.8). |
 | `grafana` | Gerçek zamanlı dashboard (Grafana OSS 11.3.0, ClickHouse eklentisi). |
+
+![Sistem Mimarisi ve Veri Akışı](docs/architecture.png)
 
 Mesaj alanları, tipler ve birimler için [docs/messages.md](docs/messages.md) dosyasına bakın.
 
@@ -163,6 +166,13 @@ Sabit zamanlı (`fixed`) ve eşik tabanlı adaptif (`adaptive`) kontrol; üç se
 
 - Tüm 18 koşuda veri kaybı olmadan **%100 veri tamlığı** (koşu başına 3600 kayıt, 720 pencere) sağlanmıştır.
 - Dokuz adaptif koşuda ortalama uçtan uca gecikme **4,45 sn** (medyan **4,28 sn**), işlem hızı ise 18 koşuda ortalama **19,96 kayıt/sn** ölçülmüştür.
+
+![Uçtan Uca Sistem Gecikmesi ve Plan Değişimi](experiments/results/figures/system_e2e_latency_v3.png)
+### Görsel Özet (Trafik Performansı ve Sistem Gecikmesi)
+
+![Ortalama Bekleme Süresi ve Zaman Kaybı](experiments/results/figures/kpi_waiting_and_timeloss_v3.png)
+
+![Tamamlanan Araç Sayısı ve Yolculuk Süresi](experiments/results/figures/kpi_throughput_and_duration_v3.png)
 
 ![Uçtan Uca Sistem Gecikmesi ve Plan Değişimi](experiments/results/figures/system_e2e_latency_v3.png)
 

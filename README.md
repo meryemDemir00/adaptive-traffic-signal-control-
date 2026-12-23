@@ -8,7 +8,6 @@ SUMO ile simüle edilen gerçek bir yol ağındaki (OpenStreetMap, Kocaeli / İz
 
 ## Mimari
 
-
 ```
 SUMO ─TraCI─> producer ──> [traffic.raw] ──> Spark ──> [traffic.metrics] ──> controller
    ^              ^                              └──> ClickHouse ──> Grafana        │
@@ -167,7 +166,6 @@ Sabit zamanlı (`fixed`) ve eşik tabanlı adaptif (`adaptive`) kontrol; üç se
 - Tüm 18 koşuda veri kaybı olmadan **%100 veri tamlığı** (koşu başına 3600 kayıt, 720 pencere) sağlanmıştır.
 - Dokuz adaptif koşuda ortalama uçtan uca gecikme **4,45 sn** (medyan **4,28 sn**), işlem hızı ise 18 koşuda ortalama **19,96 kayıt/sn** ölçülmüştür.
 
-![Uçtan Uca Sistem Gecikmesi ve Plan Değişimi](experiments/results/figures/system_e2e_latency_v3.png)
 ### Görsel Özet (Trafik Performansı ve Sistem Gecikmesi)
 
 ![Ortalama Bekleme Süresi ve Zaman Kaybı](experiments/results/figures/kpi_waiting_and_timeloss_v3.png)
@@ -175,6 +173,14 @@ Sabit zamanlı (`fixed`) ve eşik tabanlı adaptif (`adaptive`) kontrol; üç se
 ![Tamamlanan Araç Sayısı ve Yolculuk Süresi](experiments/results/figures/kpi_throughput_and_duration_v3.png)
 
 ![Uçtan Uca Sistem Gecikmesi ve Plan Değişimi](experiments/results/figures/system_e2e_latency_v3.png)
+
+### Bulgular ve Sınırlılıklar
+
+- **Senaryo bazlı etki:** Adaptif kontrol ortalama bekleme süresini `normal` (-%14,76) ve `lane_closure` (-%19,81) senaryolarında azaltmış, `lane_closure` senaryosunda tamamlanan araç sayısını +%6,1 artırmıştır. `demand_surge` senaryosunda ise fayda sağlamamış ve tamamlanan araç sayısını -%8,5 düşürmüştür.
+- **Karar titreşimi:** Yoğunluk altında planlar sık değişmiştir; `lane_closure` senaryosunda değişikliklerin çoğu Batı kavşağında (`0 ↔ 2`), `demand_surge` senaryosunda ise %59'u ana yön ve yan yön planları arasında doğrudan geçiş (`1 ↔ 2`) şeklinde gerçekleşmiştir.
+- **Uygulama gecikmesi:** Ortalama 4,45 sn gerçek zamanlı uçtan uca gecikme, simülasyonun yaklaşık 14 kat hızlı ilerlemesi nedeniyle simülasyon zamanında ortalama **58,3 saniyeye** (~1 dakika) karşılık gelmiştir.
+- **Aykırı koşular:** `exp_demand_surge_adaptive_v3_s3` (83,6 sn tekil gecikme) ve `exp_normal_fixed_v3_s2` (496 sn süre, 7,3 kayıt/sn) koşuları yerel makinedeki geçici kaynak duraksamasına bağlanmıştır; bu koşularda da veri tamlığı %100'dür.
+- **Örneklem ve kapsam:** Sonuçlar tek bir yol ağı, üç kavşak, sentetik talep ve senaryo/mod başına 3 seed ile elde edildiğinden istatistiksel kesinlik değil eğilim olarak yorumlanmalıdır; ayrıca controller yalnızca yüksek yoğunluk eşiğini kullanan iki durumlu (`yüksek` / `değil`) bir yapıdadır.
 
 ## Dashboard ve Ölçümler
 
@@ -237,7 +243,7 @@ pip install -r requirements-dev.txt
 
 ## Yeniden Üretilebilirlik Testi
 
-Sistem, GitHub deposu boş bir klasöre klonlanarak sıfırdan test edilmiştir (13 Aralık 2026). Test ortamı: 8 GB RAM'li bir Windows bilgisayarı, Docker Desktop 4.99 (WSL2, 5 GB bellek), Docker Compose v5.7 ve Python 3.11.9. `.env.example` dosyası `.env` olarak kopyalanıp `docker compose up -d --build` çalıştırıldığında altı servisin tamamı ayağa kalkmış, ClickHouse tabloları ve görünümü kendiliğinden oluşmuş, tek bir `normal` / `fixed` koşusunda 717 pencere ve 3585 kayıtla yüzde 100 veri tamlığı elde edilmiştir. Test sırasında `clickhouse/init.sql` içindeki kullanıcı oluşturma komutunun ilk kurulumu engellediği görülmüş ve düzeltilmiştir.
+Sistem, GitHub deposu boş bir klasöre klonlanarak sıfırdan test edilmiştir (13 Aralık 2026). Test ortamı: 8 GB RAM'li bir Windows bilgisayarı, Docker Desktop 4.99 (WSL2, 5 GB bellek), Docker Compose v5.7 ve Python 3.11.9. `.env.example` dosyası `.env` olarak kopyalanıp `docker compose up -d --build` çalıştırıldığında altı servisin tamamı ayağa kalkmış, ClickHouse tabloları ve görünümü kendiliğinden oluşmuş, tek bir `normal` / `fixed` koşusunda 717 pencere ve 3585 kayıtla yüzde 100 veri tamlığı elde edilmiştir*(3 kavşak × 239 pencere; son pencere bir sonraki koşu/hazır olma sondası gelmeden kapanmadığı için 720 yerine 717 görünür, veri kaybı yoktur)*. Test sırasında `clickhouse/init.sql` içindeki kullanıcı oluşturma komutunun ilk kurulumu engellediği görülmüş ve düzeltilmiştir. 
 SUMO 1.28.0 yerelde kurulu olmalıdır (`sumo --version`, `netconvert --version`). Yerelden çalışan bir producer, Docker'daki Kafka'ya `localhost:29092` üzerinden bağlanır.
 Toplu çalıştırma betiği (`run_all_v3.ps1`) ayrıca tek bir yeni koşuyla (`normal`, `fixed`, seed 4) denenmiş; yığının açılması, producer imajının derlenmesi, hazır olma sondası ve koşu sonu doğrulaması (kavşak başına 240 pencere, 1200 kayıt) hatasız tamamlanmıştır.
 

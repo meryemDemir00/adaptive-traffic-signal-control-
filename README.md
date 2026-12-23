@@ -133,6 +133,39 @@ Eşik değerleri ve kontrol parametreleri `config/thresholds.yaml`, ana/yan yön
 
 Controller yalnızca yüksek eşiği kullanır. Normal trafikte de pencerelerin yaklaşık onda biri P90'ın üstünde kaldığı için plan değişikliği, art arda 3 pencere (30 simülasyon saniyesi) şartıyla birlikte aranır; böylece olağan kırmızı ışık birikmeleri plan değişikliğine yol açmaz.
 
+## Deney Sonuçları (v3)
+
+Sabit zamanlı (`fixed`) ve eşik tabanlı adaptif (`adaptive`) kontrol; üç senaryoda (`normal`, `lane_closure`, `demand_surge`) ve üç farklı seed (1, 2, 3) ile toplam **18 koşuda** karşılaştırılmıştır. Yüzde değişim hesabı `(adaptif − sabit) / sabit × 100` formülüyle yapılmıştır.
+
+### Trafik Performansı (3 Seed Ortalaması)
+
+| Senaryo | Mod | Tamamlanan Araç | Ort. Bekleme (s) | Ort. Zaman Kaybı (s) | Ort. Yolculuk Süresi (s) | Ort. Hız (m/s) |
+|---|---|---|---|---|---|---|
+| `normal` | Sabit | 881,0 | 36,33 | 60,76 | 124,63 | 15,04 |
+| `normal` | Adaptif | 882,7 | 30,97 | 54,83 | 118,80 | 15,30 |
+| `normal` | **Değişim** | **+1,7 (+%0,2)** | **-%14,76** | **-%9,75** | **-%4,68** | **+%1,73** |
+| `lane_closure` | Sabit | 936,0 | 40,83 | 66,06 | 129,93 | 15,01 |
+| `lane_closure` | Adaptif | 993,3 | 32,74 | 57,58 | 122,20 | 15,34 |
+| `lane_closure` | **Değişim** | **+57,3 (+%6,1)** | **-%19,81** | **-%12,84** | **-%5,95** | **+%2,20** |
+| `demand_surge` | Sabit | 1107,3 | 97,01 | 140,57 | 201,90 | 13,38 |
+| `demand_surge` | Adaptif | 1013,0 | 97,31 | 144,48 | 210,12 | 11,35 |
+| `demand_surge` | **Değişim** | **-94,3 (-%8,5)** | **+%0,31** | **+%2,79** | **+%4,07** | **-%15,17** |
+
+> *Not: Araç bazlı çıktılardan (tripinfo) doğrudan alınan temel gecikme ve geçiş metrikleri ile ClickHouse (`traffic.metrics`) pencere ortalamalarından çekilen ortalama hız (`avg_speed`) değerleri raporlanmıştır; duruş sayısı bu deney serisinde ayrıca tablolaştırılmamıştır.*
+
+### Sistem Performansı ve Karar Davranışı (Adaptif Koşular)
+
+| Senaryo | Veri Tamlığı | Ort. E2E Gecikme (s) | Plan Değişikliği (Koşu Başına) | Toplam Plan Değişikliği (3 Seed) |
+|---|---|---|---|---|
+| `normal` | %100 (720 pencere) | 4,46 | 2 – 4 | 10 |
+| `lane_closure` | %100 (720 pencere) | 4,05 | 43 – 48 | 138 |
+| `demand_surge` | %100 (720 pencere) | 4,86 | 52 – 55 | 159 |
+
+- Tüm 18 koşuda veri kaybı olmadan **%100 veri tamlığı** (koşu başına 3600 kayıt, 720 pencere) sağlanmıştır.
+- Dokuz adaptif koşuda ortalama uçtan uca gecikme **4,45 sn** (medyan **4,28 sn**), işlem hızı ise 18 koşuda ortalama **19,96 kayıt/sn** ölçülmüştür.
+
+![Uçtan Uca Sistem Gecikmesi ve Plan Değişimi](experiments/results/figures/system_e2e_latency_v3.png)
+
 ## Dashboard ve Ölçümler
 
 Grafana panelleri (üstteki listeden koşu seçilir):
